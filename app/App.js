@@ -5,7 +5,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Platform, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 const HELPER_URL = 'http://192.168.86.29:3001/ask';
-const AI_URL = Platform.OS === 'web' ? '/api/ask' : HELPER_URL;
+const LOCAL_WEB_HELPER_URL = 'http://localhost:3001/ask';
+const AI_URL = Platform.OS !== 'web'
+  ? HELPER_URL
+  : (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname) ? LOCAL_WEB_HELPER_URL : '/api/ask');
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 Notifications.setNotificationHandler({
