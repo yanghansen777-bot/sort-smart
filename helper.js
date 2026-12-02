@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { getKey, invalidateKey } = require('./keygen');
 
-const instructions = fs.readFileSync(path.join(__dirname, 'BRIEF.md'), 'utf8') + '\n\nSafety rule: only give the short safe reminder: “Turn the camera off, ask the teacher if you need help, and follow the camera manual.” Never give repair instructions.';
+const instructions = fs.readFileSync(path.join(__dirname, 'BRIEF.md'), 'utf8') + '\n\nSafety rule: Answer normal questions directly and briefly. Only if the student asks how to open, repair, force, or safely handle a camera, battery, charger, or SD card, give this safe reminder: “Turn the camera off, ask the teacher if you need help, and follow the camera manual.” Never give repair instructions.';
 
 async function askOpenAI(body, callback, retried = false) {
   try {
@@ -15,7 +15,7 @@ async function askOpenAI(body, callback, retried = false) {
     const request = httpsRequest('/v1/responses', {
     model: 'gpt-5.6-luna',
     instructions,
-      input: typedQuestion ? `Answer the student's question directly and briefly. The student may ask about any topic. Student question: ${typedQuestion}` : `The student has video production class on ${body.date} at ${body.time}. Give one very short, loud, friendly reminder for the end of class.`,
+      input: typedQuestion ? `Answer this student's question directly and briefly. If it is a normal question, answer it normally. Apply the camera safety rule only when it is about unsafe camera or equipment handling. Student question: ${typedQuestion}` : `The student has video production class on ${body.date} at ${body.time}. Give one very short, loud, friendly reminder for the end of class.`,
     }, (status, data) => {
       if (status === 401 && !retried) {
         invalidateKey();
@@ -64,7 +64,7 @@ const server = http.createServer((request, response) => {
         return response.end(JSON.stringify({ error }));
       }
       const result = JSON.parse(data);
-      const message = result.output_text || 'Turn the camera off, ask the teacher if you need help, and follow the camera manual.';
+      const message = result.output_text || result.output?.flatMap((item) => item.content || []).map((item) => item.text || item.value || '').filter(Boolean).join('\n') || 'Turn the camera off, ask the teacher if you need help, and follow the camera manual.';
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify({ message }));
     });

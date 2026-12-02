@@ -14,14 +14,14 @@ module.exports = async function handler(request, response) {
 
   try {
     const { apiKey } = await getKey();
-    const instructions = `${readBrief()}\n\nSafety rule: only give the short safe reminder: “Turn the camera off, ask the teacher if you need help, and follow the camera manual.” Never give repair instructions.`;
+    const instructions = `${readBrief()}\n\nSafety rule: Answer normal questions directly and briefly. Only if the student asks how to open, repair, force, or safely handle a camera, battery, charger, or SD card, give this safe reminder: “Turn the camera off, ask the teacher if you need help, and follow the camera manual.” Never give repair instructions.`;
     let openAIResponse = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: 'gpt-5.6-luna',
       instructions,
-      input: typedQuestion ? `Answer the student's question directly and briefly. The student may ask about any topic. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.`,
+      input: typedQuestion ? `Answer this student's question directly and briefly. If it is a normal question, answer it normally. Apply the camera safety rule only when it is about unsafe camera or equipment handling. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.`,
     }),
     });
     if (openAIResponse.status === 401) {
@@ -29,13 +29,14 @@ module.exports = async function handler(request, response) {
       const fresh = await getKey({ force: true });
       openAIResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { Authorization: `Bearer ${fresh.apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'gpt-5.6-luna', instructions, input: typedQuestion ? `Answer the student's question directly and briefly. The student may ask about any topic. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.` }),
+        body: JSON.stringify({ model: 'gpt-5.6-luna', instructions, input: typedQuestion ? `Answer this student's question directly and briefly. If it is a normal question, answer it normally. Apply the camera safety rule only when it is about unsafe camera or equipment handling. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.` }),
       });
     }
 
     if (!openAIResponse.ok) throw Object.assign(new Error('OpenAI could not answer.'), { fix: 'Check the MindDo key or try again later.' });
     const result = await openAIResponse.json();
-    return response.status(200).json({ message: result.output_text || 'Turn the camera off, ask the teacher if you need help, and follow the camera manual.' });
+    const message = result.output_text || result.output?.flatMap((item) => item.content || []).map((item) => item.text || item.value || '').filter(Boolean).join('\n') || 'Turn the camera off, ask the teacher if you need help, and follow the camera manual.';
+    return response.status(200).json({ message });
   } catch (error) {
     const safeError = error.fix ? error : Object.assign(new Error('The AI request failed.'), { fix: 'Check the MindDo settings, internet connection, and Vercel environment variables.' });
     console.error(safeError.fix);
