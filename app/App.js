@@ -97,8 +97,8 @@ export default function App() {
           {['schedule', 'question'].map((mode) => <Pressable key={mode} accessibilityRole="button" onPress={() => setTaskMode(mode)} style={[styles.modeButton, taskMode === mode && styles.modeSelected]}><Text style={[styles.modeText, taskMode === mode && styles.modeTextSelected]}>{mode === 'schedule' ? 'Set class schedule' : 'Ask the AI'}</Text></Pressable>)}
         </View>
         {taskMode === 'question' ? <>
-          <Text style={styles.label}>Your question</Text>
-          <TextInput accessibilityLabel="Ask the AI" style={[styles.input, styles.questionInput]} value={question} onChangeText={setQuestion} placeholder="Type a question about camera safety" multiline />
+          <Text style={styles.label}>Ask anything</Text>
+          <TextInput accessibilityLabel="Ask the AI anything" style={[styles.input, styles.questionInput]} value={question} onChangeText={setQuestion} placeholder="Type any question for the AI" multiline />
         </> : <>
         <Text style={styles.label}>Class dates and end times</Text>
         {sessions.map((session, index) => <View key={`session-${index}`} style={styles.sessionRow}>
