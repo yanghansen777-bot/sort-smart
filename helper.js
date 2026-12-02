@@ -7,11 +7,15 @@ const instructions = fs.readFileSync(path.join(__dirname, 'BRIEF.md'), 'utf8') +
 
 async function askOpenAI(body, callback, retried = false) {
   try {
+    const typedQuestion = body.question?.trim();
+    if (!typedQuestion && (!body.date || !body.time)) {
+      return callback(400, JSON.stringify({ error: { message: 'Type a question or enter a class date and time.', fix: 'Use Ask the AI for a question, or Set class schedule for a reminder.' } }));
+    }
     const { apiKey } = await getKey();
     const request = httpsRequest('/v1/responses', {
     model: 'gpt-5.6-luna',
     instructions,
-      input: body.question?.trim() || `The student has video production class on ${body.date} at ${body.time}. Give one very short, loud, friendly reminder for the end of class.`,
+      input: typedQuestion ? `Answer the student's question directly and briefly. Student question: ${typedQuestion}` : `The student has video production class on ${body.date} at ${body.time}. Give one very short, loud, friendly reminder for the end of class.`,
     }, (status, data) => {
       if (status === 401 && !retried) {
         invalidateKey();

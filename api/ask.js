@@ -8,8 +8,9 @@ function readBrief() {
 
 module.exports = async function handler(request, response) {
   if (request.method !== 'POST') return response.status(405).json({ error: 'Use POST.' });
-  const { date, time } = request.body || {};
-  if (!date || !time) return response.status(400).json({ error: { message: 'Date and time are required.', fix: 'Enter both the class date and end time.' } });
+  const { date, time, question } = request.body || {};
+  const typedQuestion = question?.trim();
+  if (!typedQuestion && (!date || !time)) return response.status(400).json({ error: { message: 'Type a question or enter a class date and time.', fix: 'Use Ask the AI for a question, or Set class schedule for a reminder.' } });
 
   try {
     const { apiKey } = await getKey();
@@ -20,7 +21,7 @@ module.exports = async function handler(request, response) {
     body: JSON.stringify({
       model: 'gpt-5.6-luna',
       instructions,
-      input: request.body.question?.trim() || `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.`,
+      input: typedQuestion ? `Answer the student's question directly and briefly. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.`,
     }),
     });
     if (openAIResponse.status === 401) {
@@ -28,7 +29,7 @@ module.exports = async function handler(request, response) {
       const fresh = await getKey({ force: true });
       openAIResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST', headers: { Authorization: `Bearer ${fresh.apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'gpt-5.6-luna', instructions, input: request.body.question?.trim() || `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.` }),
+        body: JSON.stringify({ model: 'gpt-5.6-luna', instructions, input: typedQuestion ? `Answer the student's question directly and briefly. Student question: ${typedQuestion}` : `The student has video production class on ${date} at ${time}. Give one very short, loud, friendly reminder for the end of class.` }),
       });
     }
 

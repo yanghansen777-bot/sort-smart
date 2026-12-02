@@ -37,6 +37,10 @@ export default function App() {
   }, []);
 
   async function createReminder() {
+    if (taskMode === 'question' && !question.trim()) {
+      Alert.alert('Type a question first', 'Write a question for the AI, then tap Ask AI.');
+      return;
+    }
     if (taskMode === 'schedule' && !selectedDays.length) {
       Alert.alert('Choose a class day', 'Select at least one day of the week.');
       return;
