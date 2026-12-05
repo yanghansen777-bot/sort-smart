@@ -150,10 +150,6 @@ export default function App() {
           })}
         </View>
         </>}
-        <Pressable accessibilityRole="button" disabled={thinking} onPress={createReminder} style={[styles.button, thinking && styles.disabled]}>
-          <Text style={styles.buttonText}>{thinking ? 'Thinking…' : taskMode === 'question' ? 'Ask AI' : 'Save weekly reminders'}</Text>
-        </Pressable>
-        {message ? <View accessibilityLiveRegion="assertive" style={styles.card}><Text style={styles.cardTitle}>{taskMode === 'question' ? 'AI RESPONSE' : 'CAMERA CHECK — NOTICE'}</Text><Text style={styles.reminder}>{message}</Text></View> : null}
         {taskMode === 'schedule' ? <View style={styles.checklist}>
           <Text style={styles.checklistTitle}>CHECK BEFORE YOU LEAVE</Text>
           {[['battery', 'Battery removed'], ['sdCard', 'SD card removed'], ['cameraOff', 'Camera turned off']].map(([key, label]) => {
@@ -165,6 +161,10 @@ export default function App() {
             })} style={[styles.checkRow, checked && styles.checkRowDone]}><Text style={[styles.checkMark, checked && styles.checkMarkDone]}>{checked ? '✓' : '○'}</Text><Text style={[styles.checkLabel, checked && styles.checkLabelDone]}>{label}</Text></Pressable>;
           })}
         </View> : null}
+        <Pressable accessibilityRole="button" disabled={thinking} onPress={createReminder} style={[styles.button, thinking && styles.disabled]}>
+          <Text style={styles.buttonText}>{thinking ? 'Thinking…' : taskMode === 'question' ? 'Ask AI' : 'Save weekly reminders'}</Text>
+        </Pressable>
+        {message ? <View accessibilityLiveRegion="assertive" style={styles.card}><Text style={styles.cardTitle}>{taskMode === 'question' ? 'AI RESPONSE' : 'CAMERA CHECK — NOTICE'}</Text><Text style={styles.reminder}>{message}</Text></View> : null}
         <Text style={styles.safety}>Safety first: turn the camera off, ask the teacher if you need help, and follow the camera manual.</Text>
       </View>
       <StatusBar style="auto" />
