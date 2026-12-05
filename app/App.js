@@ -10,6 +10,17 @@ const AI_URL = Platform.OS !== 'web'
   ? HELPER_URL
   : (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname) ? LOCAL_WEB_HELPER_URL : '/api/ask');
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FOLLOW_UP_MINUTES = 10;
+
+function addMinutesToTime(time, minutes) {
+  const [hours, mins] = time.split(':').map(Number);
+  const total = (hours * 60 + mins + minutes) % (24 * 60);
+  return { hour: Math.floor(total / 60), minute: total % 60 };
+}
+
+function addDaysToExpoWeekday(weekday, days) {
+  return ((weekday - 1 + days) % 7) + 1;
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }),
@@ -76,10 +87,23 @@ export default function App() {
           content: { title: 'CAMERA CHECK', body: data.message, sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX, channelId: 'camera-reminder' },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: weekday === 0 ? 1 : weekday + 1, hour: Number(firstSession.time.split(':')[0]), minute: Number(firstSession.time.split(':')[1]) },
         }));
+        const weeklyFollowUps = selectedDays.map((weekday) => {
+          const followUp = addMinutesToTime(firstSession.time, FOLLOW_UP_MINUTES);
+          const dayOffset = Number(firstSession.time.split(':')[0]) * 60 + Number(firstSession.time.split(':')[1]) + FOLLOW_UP_MINUTES >= 24 * 60 ? 1 : 0;
+          const expoWeekday = weekday === 0 ? 1 : weekday + 1;
+          return Notifications.scheduleNotificationAsync({
+            content: { title: 'SECOND CAMERA CHECK', body: 'If your checklist is not finished, remove the battery and SD card, turn the camera off, and ask the teacher if you need help.', sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX, channelId: 'camera-reminder' },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: addDaysToExpoWeekday(expoWeekday, dayOffset), hour: followUp.hour, minute: followUp.minute },
+          });
+        });
+        const followUpDates = dates.map((date) => Notifications.scheduleNotificationAsync({
+          content: { title: 'SECOND CAMERA CHECK', body: 'If your checklist is not finished, remove the battery and SD card, turn the camera off, and ask the teacher if you need help.', sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX, channelId: 'camera-reminder' },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(date.getTime() + FOLLOW_UP_MINUTES * 60 * 1000) },
+        }));
         await Promise.all([...dates.map((date) => Notifications.scheduleNotificationAsync({
           content: { title: 'CAMERA CHECK', body: data.message, sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX, channelId: 'camera-reminder' },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
-        })), ...weeklyReminders]);
+        })), ...weeklyReminders, ...weeklyFollowUps, ...followUpDates]);
       } catch {
         Alert.alert('Reminder saved', 'The reminder is ready, but notifications are turned off. Enable notifications for Expo Go in iPad Settings.');
       }

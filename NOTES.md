@@ -11,6 +11,7 @@ OpenAI model available with “luna” in its name: `gpt-5.6-luna`
 - Verified on November 19, 2026: weekly class days and end times build successfully for web and iOS/Expo Go.
 - Reminder notifications now use a loud default sound, strong vibration/priority where supported, and a high-contrast in-app notice card.
 - After saving a reminder, the user can check off battery removed, SD card removed, and camera turned off; checklist progress is saved on the phone.
+- A second loud reminder is scheduled 10 minutes later so students have another chance to finish an unfinished camera checklist.
 - Users can now either ask a question in the optional AI box or leave it blank and use their class dates and times.
 - On the website, schedule mode uses the calendar and time picker; question mode uses a text box for the AI.
 - Users can switch between “Set class schedule” and “Ask the AI”; only the selected workflow is shown, and they can switch back anytime.
